@@ -405,8 +405,6 @@ export function renderStandingsScreen(state, standings, ui) {
                   ? 'zone-cl'
                   : r.rank <= 5
                   ? 'zone-el'
-                  : r.rank >= 16
-                  ? 'zone-rel'
                   : '';
                 return `
                   <tr>
@@ -440,7 +438,7 @@ export function renderStandingsScreen(state, standings, ui) {
         <div class="legend-row">
           <div class="legend-item"><span class="legend-swatch zone-cl"></span> ${isLig1 ? 'Süper Lig' : '1. Lig'}</div>
           <div class="legend-item"><span class="legend-swatch zone-el"></span> Play-Off</div>
-          <div class="legend-item"><span class="legend-swatch zone-rel"></span> Küme Düşme</div>
+          ${isLig1 ? `<div class="legend-item"><span class="legend-swatch zone-rel"></span> Küme Düşme</div>` : ''}
         </div>
       </div>
     `;
@@ -850,6 +848,33 @@ function findAnyMatch(state, matchId) {
 
 export function renderModal(modal, state, teamsMap) {
   if (!modal) return '';
+
+  if (modal.type === 'a2hs') {
+    return `
+      <div class="modal-backdrop">
+        <div class="modal-sheet">
+          <div class="modal-handle"></div>
+          <div class="modal-head">
+            <h3>Ana Ekrana Ekle</h3>
+          </div>
+          <p class="small-note" style="margin:0 0 14px;line-height:1.55;font-size:13px;color:#cbd5e1;">
+            Trendyol Süper Lig canlı takip sayfasını telefonunun ana ekranına ekleyerek uygulama gibi tek dokunuşla açabilirsin.
+          </p>
+          ${
+            modal.iosGuide
+              ? `<div class="card" style="margin-bottom:12px;background:var(--bg-card-2);font-size:12.5px;line-height:1.5;">
+                  Tarayıcının menüsünden (Paylaş / ⋮) <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunabilirsin.
+                </div>
+                <button type="button" class="btn btn-primary btn-full" data-action="a2hs-done">Tamam</button>`
+              : `<div class="grid-2">
+                  <button type="button" class="btn btn-secondary" data-action="a2hs-decline">Hayır</button>
+                  <button type="button" class="btn btn-primary" data-action="a2hs-accept">Ekle</button>
+                </div>`
+          }
+        </div>
+      </div>
+    `;
+  }
 
   if (modal.type === 'pin') {
     return `

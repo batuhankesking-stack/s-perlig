@@ -2552,8 +2552,6 @@ function renderStandingsScreen(state, standings, ui) {
                   ? 'zone-cl'
                   : r.rank <= 5
                   ? 'zone-el'
-                  : r.rank >= 16
-                  ? 'zone-rel'
                   : '';
                 return `
                   <tr>
@@ -2587,7 +2585,7 @@ function renderStandingsScreen(state, standings, ui) {
         <div class="legend-row">
           <div class="legend-item"><span class="legend-swatch zone-cl"></span> ${isLig1 ? 'Süper Lig' : '1. Lig'}</div>
           <div class="legend-item"><span class="legend-swatch zone-el"></span> Play-Off</div>
-          <div class="legend-item"><span class="legend-swatch zone-rel"></span> Küme Düşme</div>
+          ${isLig1 ? `<div class="legend-item"><span class="legend-swatch zone-rel"></span> Küme Düşme</div>` : ''}
         </div>
       </div>
     `;
@@ -2998,6 +2996,33 @@ function findAnyMatch(state, matchId) {
 function renderModal(modal, state, teamsMap) {
   if (!modal) return '';
 
+  if (modal.type === 'a2hs') {
+    return `
+      <div class="modal-backdrop">
+        <div class="modal-sheet">
+          <div class="modal-handle"></div>
+          <div class="modal-head">
+            <h3>Ana Ekrana Ekle</h3>
+          </div>
+          <p class="small-note" style="margin:0 0 14px;line-height:1.55;font-size:13px;color:#cbd5e1;">
+            Trendyol Süper Lig canlı takip sayfasını telefonunun ana ekranına ekleyerek uygulama gibi tek dokunuşla açabilirsin.
+          </p>
+          ${
+            modal.iosGuide
+              ? `<div class="card" style="margin-bottom:12px;background:var(--bg-card-2);font-size:12.5px;line-height:1.5;">
+                  Tarayıcının menüsünden (Paylaş / ⋮) <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunabilirsin.
+                </div>
+                <button type="button" class="btn btn-primary btn-full" data-action="a2hs-done">Tamam</button>`
+              : `<div class="grid-2">
+                  <button type="button" class="btn btn-secondary" data-action="a2hs-decline">Hayır</button>
+                  <button type="button" class="btn btn-primary" data-action="a2hs-accept">Ekle</button>
+                </div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
   if (modal.type === 'pin') {
     return `
       <div class="modal-backdrop" data-action="close-modal">
@@ -3241,6 +3266,13 @@ let cloudCfg = loadCloudConfig();
 let adminUnlocked = isAdminUnlocked();
 let cloudStatus = { connected: false };
 let unsubCloud = null;
+let deferredInstallPrompt = null;
+const A2HS_KEY = 'superlig_a2hs_dismissed_v1';
+
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  deferredInstallPrompt = ev;
+});
 
 const ui = {
   activeTab: 'news',
@@ -3614,7 +3646,26 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  if (action === 'switch-tab') {
+  if (action === 'a2hs-decline' || action === 'a2hs-done') {
+    localStorage.setItem(A2HS_KEY, '1');
+    ui.modal = null;
+    render();
+  } else if (action === 'a2hs-accept') {
+    localStorage.setItem(A2HS_KEY, '1');
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+      } catch {
+        // ignore
+      }
+      deferredInstallPrompt = null;
+      ui.modal = null;
+    } else {
+      ui.modal = { type: 'a2hs', iosGuide: true };
+    }
+    render();
+  } else if (action === 'switch-tab') {
     ui.activeTab = el.dataset.tab;
     render();
   } else if (action === 'set-news-filter') {
@@ -4084,6 +4135,12 @@ document.addEventListener('submit', async (e) => {
 });
 
 // Boot
+const isStandalone =
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
+if (!isStandalone && localStorage.getItem(A2HS_KEY) !== '1') {
+  ui.modal = { type: 'a2hs' };
+}
 render();
 initCloudSync();
 

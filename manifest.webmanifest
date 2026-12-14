@@ -1,0 +1,15 @@
+{
+  "name": "Trendyol Süper Lig • Canlı Takip",
+  "short_name": "Süper Lig",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "./assets/logos/galatasaray.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    }
+  ]
+}

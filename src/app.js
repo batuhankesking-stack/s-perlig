@@ -50,6 +50,13 @@ let cloudCfg = loadCloudConfig();
 let adminUnlocked = isAdminUnlocked();
 let cloudStatus = { connected: false };
 let unsubCloud = null;
+let deferredInstallPrompt = null;
+const A2HS_KEY = 'superlig_a2hs_dismissed_v1';
+
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  deferredInstallPrompt = ev;
+});
 
 const ui = {
   activeTab: 'news',
@@ -423,7 +430,26 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  if (action === 'switch-tab') {
+  if (action === 'a2hs-decline' || action === 'a2hs-done') {
+    localStorage.setItem(A2HS_KEY, '1');
+    ui.modal = null;
+    render();
+  } else if (action === 'a2hs-accept') {
+    localStorage.setItem(A2HS_KEY, '1');
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+      } catch {
+        // ignore
+      }
+      deferredInstallPrompt = null;
+      ui.modal = null;
+    } else {
+      ui.modal = { type: 'a2hs', iosGuide: true };
+    }
+    render();
+  } else if (action === 'switch-tab') {
     ui.activeTab = el.dataset.tab;
     render();
   } else if (action === 'set-news-filter') {
@@ -893,5 +919,11 @@ document.addEventListener('submit', async (e) => {
 });
 
 // Boot
+const isStandalone =
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true;
+if (!isStandalone && localStorage.getItem(A2HS_KEY) !== '1') {
+  ui.modal = { type: 'a2hs' };
+}
 render();
 initCloudSync();
